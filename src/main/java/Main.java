@@ -5,48 +5,69 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.InetSocketAddress;
 
-public class Main{
-  public static void main(String[] args){
+public class Main {
 
-     // Default port used by Redis
-    int port = 6379;
+    public static void main(String[] args) {
 
-    // Create a server socket and automatically close it
-    // when the try block ends
-    try(ServerSocket serverSocket = new ServerSocket()){
+        // Default port used by Redis
+        int port = 6379;
 
-      // Allow the server to reuse its address
-      serverSocket.setReuseAddress(true);
+        // Create a server socket and automatically close it
+        // when the try block ends
+        try (ServerSocket serverSocket = new ServerSocket()) {
 
-      // Bind the server to port 6379
-      serverSocket.bind(new InetSocketAddress(port));
+            // Allow the server to reuse its address
+            serverSocket.setReuseAddress(true);
 
-      while(true){
-        Socket clientSocket = serverSocket.accept();
+            // Bind the server to port 6379
+            serverSocket.bind(new InetSocketAddress(port));
 
-        new Thread(() -> handleClient(clientSocket)).start();
-      }
-    }catch(IOException e){
-      System.out.println("IOException: " + e.getMessage());
+            // Keep accepting new clients continuously
+            while (true) {
+
+                // Wait for a new client to connect
+                Socket clientSocket = serverSocket.accept();
+
+                // Create and start a new thread for this client
+                new Thread(() -> handleClient(clientSocket)).start();
+            }
+
+        } catch (IOException e) {
+
+            // Print the error if something goes wrong
+            System.out.println("IOException: " + e.getMessage());
+        }
     }
-  }
 
-  public static void handleClient(socket clientSocket){
+    // Method responsible for handling an individual client
+    public static void handleClient(Socket clientSocket) {
 
-    try(clientSocket){
-      InputStream in = clientSocket.getInputStream();
+        // Automatically close the socket when finished
+        try (clientSocket) {
 
-      OutputStream out = clientSocket.getOutputStream();
+            // Receive data from the client
+            InputStream in = clientSocket.getInputStream();
 
-      byte[] buffer = new byte[1024];
+            // Send data to the client
+            OutputStream out = clientSocket.getOutputStream();
 
-      while(in.read(buffer) != -1){
-        out.write("+PONG\r\n".getBytes());
-        out.flush();
-      }
-    }catch(IOException e){
-      System.out.println("IOException: " + e.getMessage());
+            // Temporary storage for incoming data
+            byte[] buffer = new byte[1024];
+
+            // Keep reading until the input stream ends
+            while (in.read(buffer) != -1) {
+
+                // Send a PONG response to the client
+                out.write("+PONG\r\n".getBytes());
+
+                // Flush any buffered outgoing data
+                out.flush();
+            }
+
+        } catch (IOException e) {
+
+            // Handle communication errors
+            System.out.println("IOException: " + e.getMessage());
+        }
     }
-  }
-
 }
